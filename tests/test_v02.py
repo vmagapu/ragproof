@@ -25,7 +25,7 @@ from ragproof.diagnose import (
     diagnose,
     load_questions,
 )
-from ragproof.retrieval import BM25Index, HybridRetriever, fill_budget, tokenize
+from ragproof.retrieval import BM25Index, Hit, HybridRetriever, fill_budget, tokenize
 from ragproof.store import Index, StaleIndexWarning
 
 
@@ -352,11 +352,14 @@ def test_hybrid_keeps_both_scores():  # proves: 0001-AC9
 
 
 def test_asking_for_more_results_never_reorders_the_first_ones():
-    rng = random.Random(3)
-    docs = [Document(f"d{i:02}", " ".join(rng.choices("refund box fee label days".split(), k=8))) for i in range(60)]
+    # b is 3rd in both rankings, so it wins overall, but only if both are read past the 2nd place.
+    docs = [Document(name, name) for name in "abcdef"]
     hybrid = HybridRetriever(split_all(docs), embed)
-    everything = hybrid.search("refund box", None)
-    assert all(hybrid.search("refund box", k) == everything[:k] for k in (1, 2, 3, 5, 10))
+    order = {"bm25": "acbdef", "vectors": "febdca"}
+    for side, names in order.items():
+        ranked = [Hit(c, 1.0) for n in names for c in hybrid.bm25.chunks if c.doc_id == n]
+        getattr(hybrid, side).search = lambda q, k=None, where=None, ranked=ranked: ranked[:k]
+    assert [h.chunk.doc_id for h in hybrid.search("q", 1)] == [hybrid.search("q", None)[0].chunk.doc_id] == ["b"]
 
 
 def test_refusal_floor_names_its_score():  # proves: 0001-AC9
