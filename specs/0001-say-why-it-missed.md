@@ -2,6 +2,9 @@
 id = "0001"
 title = "ragproof v0.2: find out why an answer was missed, and compare fixes fairly"
 tier = "T3"
+approved_by = "vmagapu"
+approved_on = "2026-12-29"
+approved_hash = "47591900a4d64a99"
 +++
 
 ## Intent
@@ -37,12 +40,13 @@ v0.2 names the cause of every miss. It then runs the same questions against seve
 - AC8: Metadata filters apply before ranking, so a filtered search still fills its budget.
 - AC9: Hybrid results keep their BM25 and vector scores, and the refusal floor names which one it uses.
 - AC10: `index`, `search` and `compare` work as commands, and exit with an error when something could not be measured.
+- AC11: An option puts the document title and headings into each chunk's searched text. Those words count toward the budget, and `compare` can test it.
 
 ## Failure cases
 
-- **The questions are too easy.** People write them using the document's own words, so scores look high. The README must say to use real user questions.
-- **Too few questions.** Most differences will then be "no clear winner". That is the honest answer, and the fix is more questions.
-- **A mistyped quote looks like a missing document.** The report shows the quote, so a person can check it.
+- **The questions are too easy.** Questions in the document's own words score high. The README must say to use real user questions.
+- **Too few questions.** Most differences will then be "no clear winner". The fix is more questions.
+- **A mistyped quote looks like a missing document.** The report shows the quote to check.
 
 ## Out of scope
 

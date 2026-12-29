@@ -1,0 +1,40 @@
+# Rates each pull request by risk, and holds it to a spec that matches.
+# https://github.com/vmagapu/agentic-sdlc-playbook/blob/main/playbook/07-spec-driven-development.md
+name: gates
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  change-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "git+https://github.com/vmagapu/agentic-sdlc-playbook@6cd05ade7db8e14f5ef473fcead9038df9094be5"
+      - name: Check risk tier, spec and reviews
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          DESCRIPTION: ${{ github.event.pull_request.body }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          printf '%s' "$DESCRIPTION" > "$RUNNER_TEMP/description.md"
+          gh api --paginate --slurp "repos/$REPO/pulls/$NUMBER/reviews" > "$RUNNER_TEMP/reviews.json"
+          sdlc-gates check --base "$BASE" --head "$HEAD" --author "$AUTHOR" --labels "$LABELS" \
+            --description "$RUNNER_TEMP/description.md" --reviews "$RUNNER_TEMP/reviews.json"
