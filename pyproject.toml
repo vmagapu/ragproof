@@ -1,6 +1,6 @@
 [project]
 name = "ragproof"
-version = "0.1.0"
+version = "0.2.0"
 description = "RAG you can measure: deterministic chunking, pure-Python BM25 + pluggable vector search with RRF hybrid fusion, retrieval metrics (recall@k, MRR), and cite-or-refuse grounded answering."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -10,7 +10,11 @@ keywords = ["rag", "retrieval", "bm25", "llm", "grounding", "citations", "evals"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+compare = ["evalgate @ git+https://github.com/vmagapu/evalgate@365160aeb5d5b3fceedc9b47a2aa98822e2312dd"]
+dev = ["pytest>=8", "ragproof[compare]"]
+
+[project.scripts]
+ragproof = "ragproof.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/vmagapu/ragproof"
@@ -18,6 +22,9 @@ Homepage = "https://github.com/vmagapu/ragproof"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true  # evalgate is not on PyPI
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ragproof"]
