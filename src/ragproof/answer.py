@@ -51,20 +51,27 @@ def answer(
     hits: Sequence[Hit],
     model: Model,
     min_hits: int = 1,
-    min_top_score: float = 0.0,
+    min_bm25: float | None = None,
+    min_vector: float | None = None,
 ) -> GroundedAnswer:
-    """The retrieval gate runs first: too few hits, or a top score below the
-    floor you calibrated for your index, means refuse without spending a
-    model call. Then the citation contract is ENFORCED, not requested:
+    """The retrieval gate runs first: too few hits, or no hit that reaches the
+    floor you calibrated, means refuse without spending a model call. A floor
+    names its score, because BM25, cosine and fused scores are on different
+    scales: a cosine floor of 0.35 would refuse every fused result. Then the citation contract is ENFORCED, not requested:
     an answer with no valid citations is converted to a refusal."""
-    if not hits or len(hits) < min_hits or hits[0].score < min_top_score:
-        top = f"{hits[0].score:.4f}" if hits else "n/a"
-        return GroundedAnswer(
-            answered=False,
-            text="",
-            citations=(),
-            refusal_reason=f"retrieval too weak: {len(hits)} hits, top score {top}",
-        )
+    weak = None
+    if not hits or len(hits) < min_hits:
+        weak = f"{len(hits)} hits"
+    for name, floor in (("bm25", min_bm25), ("vector", min_vector)):
+        if weak or floor is None:
+            continue
+        scores = [getattr(h, name) for h in hits]
+        if None in scores:
+            raise ValueError(f"a {name} floor needs hits from a search that has {name} scores")
+        if not max(scores) >= floor:
+            weak = f"best {name} score {max(scores):.4f} is below {floor}"
+    if weak:
+        return GroundedAnswer(False, "", (), refusal_reason=f"retrieval too weak: {weak}")
 
     raw = model(_PROMPT.format(context=format_context(hits), question=question)).strip()
 

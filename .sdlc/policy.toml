@@ -1,0 +1,27 @@
+# Risk policy for this repository, checked by sdlc-gates:
+# https://github.com/vmagapu/agentic-sdlc-playbook/blob/main/playbook/02-risk-tiers.md
+# CI reads this file from the base branch, so a change cannot loosen its own gate.
+
+default_tier = "T2"
+proof_paths = ["tests/**"]
+max_spec_words = 600
+
+[[rule]]
+tier = "T3"
+paths = ["src/ragproof/diagnose.py", "src/ragproof/compare.py", "src/ragproof/answer.py"]
+reason = "decides what is reported as found, better or safe to answer"
+
+[[rule]]
+tier = "T1"
+paths = ["README.md", "specs/**"]
+reason = "prose and reference material"
+
+[[rule]]
+tier = "T0"
+paths = [".gitignore", "LICENSE"]
+reason = "no effect on behavior"
+
+# One maintainer, and GitHub does not let authors approve their own pull requests,
+# so no review counts are required. T3 still needs a spec a named person approved.
+[tiers.T3]
+approvers = ["vmagapu"]

@@ -131,7 +131,7 @@ def test_evaluate_retrieval_end_to_end():
 # ---------- grounded answering ----------
 
 def _hits(n=2):
-    return [Hit(CHUNKS[i], 5.0 - i) for i in range(n)]
+    return [Hit(CHUNKS[i], 5.0 - i, bm25=5.0 - i) for i in range(n)]
 
 
 def test_refuses_before_model_call_when_retrieval_weak():
@@ -144,7 +144,7 @@ def test_refuses_before_model_call_when_retrieval_weak():
     result = answer("q", [], model)
     assert not result.answered and calls["n"] == 0
 
-    result = answer("q", _hits(), model, min_top_score=100.0)
+    result = answer("q", _hits(), model, min_bm25=100.0)
     assert not result.answered and calls["n"] == 0
     assert "retrieval too weak" in result.refusal_reason
 
