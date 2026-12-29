@@ -4,7 +4,9 @@ Question: can ragproof compare chunk sizes fairly, and say why it missed?
 Answer: yes, if questions are labeled with a quote, and every setup gets the
 same number of words. Counting the top 5 chunks favors big chunks, because
 5 big chunks hold more text. On this corpus the two methods disagree: 400-word
-chunks come first by top 5, and near the bottom at 600 words.
+chunks come first by top 5, and behind 200-word chunks at every budget from 600
+to 2,000 words. The gap shrinks as the budget grows, and no setup is a proven winner
+at 1,000 words.
 
 PROVES THE APPROACH: Q labels by quote, and run() fills a word budget and
 names the cause of each miss.
@@ -12,7 +14,7 @@ SHORTCUTS: BM25 only, a crude structural() splitter, one small corpus, and
 34 questions Claude wrote after reading it. Do not quote the scores as a benchmark.
 
 Run, with ragproof and evalgate installed, on agentic-sdlc-playbook at 6cd05ad:
-  python specs/spikes/0001-fair-comparison.py path/to/agentic-sdlc-playbook/playbook
+  python specs/spikes/0001-fair-comparison.py path/to/agentic-sdlc-playbook/playbook 1000
 """
 import re, sys
 from pathlib import Path
@@ -21,6 +23,7 @@ from ragproof.retrieval import BM25Index
 from evalgate.stats import mean_interval
 
 DOCS = {p.stem: p.read_text() for p in sorted(Path(sys.argv[1]).glob("*.md"))}
+BUDGET = int(sys.argv[2])
 Q = [  # (question, evidence quoted from the source)
 ("Who decides the risk level, the author or the files?", "Tiering is determined by what the change touches, not by what the author intends."),
 ("What review does a database schema change need?", "Full review by a code owner **+ eval gate**"),
@@ -89,10 +92,10 @@ def run(chunks, k=None, budget=None):
     return got, why
 from collections import Counter
 C = {f"window {s}/{o}": window(s, o) for s, o in ((40,0),(40,8),(100,0),(100,20),(200,40),(400,80))} | {f"structure {s}": structural(s) for s in (100, 200)}
-print(f"{'':16}{'chunks':>7}{'top 5':>8}{'600 words':>11}   why, at 600 words")
+print(f"{'':16}{'chunks':>7}{'top 5':>8}{f'{BUDGET} words':>11}   why, at {BUDGET} words")
 R = {}
 for name, ch in C.items():
-    a, _ = run(ch, k=5); b, why = run(ch, budget=600); R[name] = b
+    a, _ = run(ch, k=5); b, why = run(ch, budget=BUDGET); R[name] = b
     print(f"{name:16}{len(ch):7}{sum(a)/len(a):8.0%}{sum(b)/len(b):11.0%}   {dict(Counter(why))}")
-print("\nchange against window 200/40, at 600 words")
+print("\nchange against window 200/40, at the same budget")
 for name in C: print(f"{name:16}", mean_interval([x - y for x, y in zip(R[name], R['window 200/40'])]))

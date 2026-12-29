@@ -19,9 +19,9 @@ v0.2 names the cause of every miss. It then runs the same questions against seve
 ## Assumptions
 
 - A question is labeled with a quote from the document that answers it, not a chunk ID. IDs change whenever the chunk size does.
-- Setups are compared on the same number of words, not the same number of chunks. In our [test](spikes/0001-fair-comparison.py), 400-word chunks looked best by top 5 (79%), but found only 50% of answers within 600 words. 200-word chunks found 68%.
+- Setups are compared on the same number of words, not the same number of chunks. In our [test](spikes/0001-fair-comparison.py), 400-word chunks looked best by top 5 (79%), but found 68% of answers within 1,000 words, while 200-word chunks found 74%.
 - The default budget is 1,000 words.
-- Splitting by heading and paragraph is an option, not the default. It did not beat plain splitting in our test.
+- Splitting by heading and paragraph is an option, not the default. Our test showed no proven gain.
 - The index is one SQLite file. It is rebuilt in full when documents change.
 - Intervals come from evalgate, as an optional install.
 
